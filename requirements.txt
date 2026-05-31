@@ -1,0 +1,6 @@
+slack-sdk==3.42.0
+stripe==15.2.0
+requests==2.34.2
+python-dotenv==1.2.2
+tabulate==0.10.0
+rich==15.0.0

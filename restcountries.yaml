@@ -1,0 +1,50 @@
+name: restcountries
+version: 0.1.0
+dsl_version: 3
+backend: http
+base_url: "https://restcountries.com"
+tables:
+  - name: countries
+    description: All countries with population, region, area
+    request:
+      method: GET
+      path: /v3.1/all?fields=population,region,area,cca2,subregion
+    response:
+      rows_path: []
+    columns:
+      - name: cca2
+        type: Utf8
+        description: ISO 3166-1 alpha-2 country code
+      - name: region
+        type: Utf8
+        description: Geographic region
+      - name: subregion
+        type: Utf8
+        description: Geographic subregion
+      - name: population
+        type: Int64
+        description: Population count
+      - name: area
+        type: Float64
+        description: Area in square kilometres
+
+  - name: countries_by_region
+    description: Query countries filtered by region
+    request:
+      method: GET
+      path: /v3.1/region/{{filter.region}}?fields=population,area,cca2,subregion
+    response:
+      rows_path: []
+    filters:
+      - name: region
+        required: true
+        description: "Region name: africa, americas, asia, europe, oceania"
+    columns:
+      - name: cca2
+        type: Utf8
+      - name: subregion
+        type: Utf8
+      - name: population
+        type: Int64
+      - name: area
+        type: Float64
