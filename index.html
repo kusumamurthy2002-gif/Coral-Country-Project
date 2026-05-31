@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌍 Countries Explorer</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+      border-bottom: 1px solid #1e40af44;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; color: #60a5fa; }
+    header p  { font-size: 0.85rem; color: #94a3b8; margin-top: 0.2rem; }
+    .badge {
+      margin-left: auto;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .badge.live    { background: #14532d; color: #4ade80; }
+    .badge.dry-run { background: #713f12; color: #fbbf24; }
+    .badge.checking{ background: #1e3a5f; color: #93c5fd; }
+
+    /* ── Layout ── */
+    main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      background: #1e293b;
+      padding: 1.25rem;
+      border-radius: 12px;
+      border: 1px solid #334155;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    label { font-size: 0.85rem; color: #94a3b8; white-space: nowrap; }
+
+    select, input[type="number"] {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    select:focus, input[type="number"]:focus { border-color: #3b82f6; }
+    input[type="number"] { width: 80px; }
+
+    button {
+      padding: 0.5rem 1.2rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled { background: #334155; color: #64748b; cursor: not-allowed; transform: none; }
+
+    .btn-outline {
+      background: transparent;
+      color: #60a5fa;
+      border: 1px solid #2563eb;
+    }
+    .btn-outline:hover { background: #1e3a5f; }
+
+    /* ── Quick action pills ── */
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .pill {
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #94a3b8;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pill:hover { border-color: #3b82f6; color: #60a5fa; background: #1e3a5f; }
+    .pill.active { border-color: #3b82f6; color: #60a5fa; background: #1e3a5f; }
+
+    /* ── Results area ── */
+    #results { min-height: 200px; }
+
+    .result-header {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .result-header h2 { font-size: 1.2rem; color: #60a5fa; }
+    .result-meta { font-size: 0.82rem; color: #64748b; }
+
+    /* ── Table ── */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid #1e40af44;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead tr {
+      background: #1e3a5f;
+    }
+    thead th {
+      padding: 0.85rem 1.1rem;
+      text-align: left;
+      font-weight: 600;
+      color: #93c5fd;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { color: #60a5fa; }
+    thead th .sort-icon { margin-left: 4px; opacity: 0.5; font-size: 0.75rem; }
+    thead th.sorted .sort-icon { opacity: 1; color: #fbbf24; }
+
+    tbody tr {
+      border-top: 1px solid #1e293b;
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: #1e293b; }
+
+    tbody td {
+      padding: 0.75rem 1.1rem;
+      color: #cbd5e1;
+    }
+    tbody td.num { text-align: right; font-variant-numeric: tabular-nums; color: #e2e8f0; }
+    tbody td.rank { color: #64748b; font-size: 0.82rem; }
+    tbody td.country-name { font-weight: 600; color: #f1f5f9; }
+    tbody td.region-tag {
+      font-size: 0.78rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    /* Region colour coding */
+    .r-Asia     { background: #1e3a5f; color: #60a5fa; }
+    .r-Africa   { background: #14532d; color: #4ade80; }
+    .r-Americas { background: #4c1d95; color: #c4b5fd; }
+    .r-Europe   { background: #7c2d12; color: #fb923c; }
+    .r-Oceania  { background: #164e63; color: #22d3ee; }
+    .r-default  { background: #1e293b; color: #94a3b8; }
+
+    /* ── Footer stats ── */
+    .stats-bar {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      background: #1e293b;
+      border-radius: 10px;
+      border: 1px solid #334155;
+    }
+    .stat { display: flex; flex-direction: column; gap: 0.2rem; }
+    .stat-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.1rem; font-weight: 700; color: #60a5fa; }
+
+    /* ── Loading / error ── */
+    .loading {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 3rem;
+      justify-content: center;
+      color: #64748b;
+    }
+    .spinner {
+      width: 22px; height: 22px;
+      border: 3px solid #334155;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: #450a0a;
+      border: 1px solid #7f1d1d;
+      color: #fca5a5;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    /* ── Search bar ── */
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 180px;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 0.45rem 0.75rem 0.45rem 2rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-wrap input:focus { border-color: #3b82f6; }
+    .search-icon {
+      position: absolute;
+      left: 0.6rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748b;
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      header { flex-wrap: wrap; }
+      .controls { flex-direction: column; }
+      main { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🌍 Countries Explorer</h1>
+    <p>Powered by Coral SQL · REST Countries API · No auth required</p>
+  </div>
+  <span class="badge checking" id="status-badge">Checking...</span>
+</header>
+
+<main>
+
+  <!-- Quick action pills -->
+  <div class="quick-actions">
+    <span class="pill active" data-mode="summary" onclick="quickMode(this,'summary')">🌐 Region Summary</span>
+    <span class="pill" data-mode="region-asia"    onclick="quickMode(this,'region','Asia')">🏯 Asia</span>
+    <span class="pill" data-mode="region-europe"  onclick="quickMode(this,'region','Europe')">🏰 Europe</span>
+    <span class="pill" data-mode="region-africa"  onclick="quickMode(this,'region','Africa')">🌍 Africa</span>
+    <span class="pill" data-mode="region-americas"onclick="quickMode(this,'region','Americas')">🗽 Americas</span>
+    <span class="pill" data-mode="region-oceania" onclick="quickMode(this,'region','Oceania')">🏝️ Oceania</span>
+    <span class="pill" data-mode="top"            onclick="quickMode(this,'top')">👥 Top 10 Population</span>
+    <span class="pill" data-mode="largest"        onclick="quickMode(this,'largest')">🗺️ Top 10 Largest</span>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="control-group">
+      <label for="mode-select">Mode</label>
+      <select id="mode-select" onchange="onModeChange()">
+        <option value="summary">Region Summary</option>
+        <option value="region">By Region</option>
+        <option value="top">Top by Population</option>
+        <option value="largest">Largest by Area</option>
+      </select>
+    </div>
+
+    <div class="control-group" id="region-group" style="display:none">
+      <label for="region-input">Region</label>
+      <select id="region-input">
+        <option value="Asia">Asia</option>
+        <option value="Europe">Europe</option>
+        <option value="Africa">Africa</option>
+        <option value="Americas">Americas</option>
+        <option value="Oceania">Oceania</option>
+      </select>
+    </div>
+
+    <div class="control-group" id="n-group" style="display:none">
+      <label for="n-input">Count</label>
+      <input type="number" id="n-input" value="10" min="1" max="50" />
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search-input" placeholder="Filter results..." oninput="filterTable()" />
+    </div>
+
+    <button class="btn-primary" id="go-btn" onclick="fetchData()">Explore</button>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+    <div class="loading"><div class="spinner"></div> Loading...</div>
+  </div>
+
+</main>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let currentRows = [];
+  let sortCol = null;
+  let sortAsc = true;
+
+  // ── Status check ──────────────────────────────────────────────────────────
+  async function checkStatus() {
+    try {
+      const r = await fetch('/api/status');
+      const d = await r.json();
+      const badge = document.getElementById('status-badge');
+      if (d.ok) {
+        badge.textContent = d.mode === 'dry-run' ? '🟡 Dry-run mode' : '🟢 Coral connected';
+        badge.className = 'badge ' + (d.mode === 'dry-run' ? 'dry-run' : 'live');
+      } else {
+        badge.textContent = '🔴 Coral offline';
+        badge.className = 'badge dry-run';
+      }
+    } catch {
+      document.getElementById('status-badge').textContent = '🔴 Server error';
+    }
+  }
+
+  // ── Mode change ───────────────────────────────────────────────────────────
+  function onModeChange() {
+    const mode = document.getElementById('mode-select').value;
+    document.getElementById('region-group').style.display = mode === 'region' ? 'flex' : 'none';
+    document.getElementById('n-group').style.display = (mode === 'top' || mode === 'largest') ? 'flex' : 'none';
+  }
+
+  function quickMode(el, mode, regionVal) {
+    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('mode-select').value = mode;
+    onModeChange();
+    if (regionVal) document.getElementById('region-input').value = regionVal;
+    fetchData();
+  }
+
+  // ── Fetch data ────────────────────────────────────────────────────────────
+  async function fetchData() {
+    const mode   = document.getElementById('mode-select').value;
+    const region = document.getElementById('region-input').value;
+    const n      = document.getElementById('n-input').value || 10;
+    const btn    = document.getElementById('go-btn');
+
+    btn.disabled = true;
+    btn.textContent = 'Loading...';
+    showLoading();
+    document.getElementById('search-input').value = '';
+
+    let url;
+    if (mode === 'summary')  url = '/api/summary';
+    else if (mode === 'region') url = `/api/region/${encodeURIComponent(region)}`;
+    else if (mode === 'top')    url = `/api/top/${n}`;
+    else if (mode === 'largest')url = `/api/largest/${n}`;
+
+    try {
+      const res  = await fetch(url);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Unknown error');
+      currentRows = data.rows;
+      sortCol = null;
+      renderTable(mode, region, n);
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Explore';
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function renderTable(mode, region, n) {
+    const el = document.getElementById('results');
+    if (!currentRows.length) {
+      el.innerHTML = `<div class="error-box">No data returned. Check your Coral source is connected.</div>`;
+      return;
+    }
+
+    let title, columns, rows = currentRows;
+
+    if (mode === 'summary') {
+      title = '🌐 World Countries — Region Summary';
+      columns = [
+        { key: 'region',    label: 'Region' },
+        { key: 'countries', label: 'Countries', num: true },
+        { key: 'total_pop', label: 'Total Population', num: true, fmt: fmtNum },
+      ];
+    } else if (mode === 'region') {
+      title = `🌍 Countries in ${region} — sorted by population`;
+      columns = [
+        { key: 'country',    label: 'Country' },
+        { key: 'population', label: 'Population', num: true, fmt: fmtNum },
+        { key: 'area',       label: 'Area km²',   num: true, fmt: v => v ? fmtNum(Math.round(v)) : '—' },
+      ];
+    } else if (mode === 'top') {
+      title = `👥 Top ${n} Most Populous Countries`;
+      columns = [
+        { key: '_rank',      label: '#',       rank: true },
+        { key: 'country',    label: 'Country' },
+        { key: 'region',     label: 'Region',  region: true },
+        { key: 'population', label: 'Population', num: true, fmt: fmtNum },
+      ];
+    } else {
+      title = `🗺️ Top ${n} Largest Countries by Area`;
+      columns = [
+        { key: '_rank',   label: '#',       rank: true },
+        { key: 'country', label: 'Country' },
+        { key: 'region',  label: 'Region',  region: true },
+        { key: 'area',    label: 'Area km²', num: true, fmt: v => v ? fmtNum(Math.round(v)) : '—' },
+      ];
+    }
+
+    // Add rank
+    rows = rows.map((r, i) => ({ ...r, _rank: i + 1 }));
+
+    // Stats
+    const stats = buildStats(mode, rows);
+
+    el.innerHTML = `
+      <div class="result-header">
+        <h2>${title}</h2>
+        <span class="result-meta">${rows.length} rows</span>
+      </div>
+      <div class="table-wrap">
+        <table id="data-table">
+          <thead>
+            <tr>${columns.map(c => `
+              <th onclick="sortBy('${c.key}')" class="${sortCol===c.key?'sorted':''}">
+                ${c.label} <span class="sort-icon">${sortCol===c.key?(sortAsc?'▲':'▼'):'⇅'}</span>
+              </th>`).join('')}
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            ${renderRows(rows, columns)}
+          </tbody>
+        </table>
+      </div>
+      <div class="stats-bar">
+        ${stats.map(s => `
+          <div class="stat">
+            <span class="stat-label">${s.label}</span>
+            <span class="stat-value">${s.value}</span>
+          </div>`).join('')}
+      </div>
+    `;
+  }
+
+  function renderRows(rows, columns) {
+    const search = document.getElementById('search-input').value.toLowerCase();
+    const filtered = search
+      ? rows.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(search)))
+      : rows;
+
+    if (!filtered.length) return `<tr><td colspan="${columns.length}" style="text-align:center;padding:2rem;color:#64748b">No results match your filter.</td></tr>`;
+
+    return filtered.map(r => `
+      <tr>
+        ${columns.map(c => {
+          const val = r[c.key];
+          if (c.rank)   return `<td class="rank">${val}</td>`;
+          if (c.region) return `<td><span class="region-tag r-${val||'default'}">${val||'—'}</span></td>`;
+          if (c.num)    return `<td class="num">${c.fmt ? c.fmt(val) : fmtNum(val)}</td>`;
+          if (c.key === 'country' || c.key === 'name__common') return `<td class="country-name">${val||'—'}</td>`;
+          return `<td>${val||'—'}</td>`;
+        }).join('')}
+      </tr>`).join('');
+  }
+
+  // ── Sort ──────────────────────────────────────────────────────────────────
+  function sortBy(key) {
+    if (sortCol === key) sortAsc = !sortAsc;
+    else { sortCol = key; sortAsc = true; }
+
+    currentRows.sort((a, b) => {
+      const av = a[key], bv = b[key];
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      const cmp = typeof av === 'number' ? av - bv : String(av).localeCompare(String(bv));
+      return sortAsc ? cmp : -cmp;
+    });
+
+    const mode   = document.getElementById('mode-select').value;
+    const region = document.getElementById('region-input').value;
+    const n      = document.getElementById('n-input').value || 10;
+    renderTable(mode, region, n);
+  }
+
+  // ── Filter ────────────────────────────────────────────────────────────────
+  function filterTable() {
+    const mode   = document.getElementById('mode-select').value;
+    const region = document.getElementById('region-input').value;
+    const n      = document.getElementById('n-input').value || 10;
+    renderTable(mode, region, n);
+  }
+
+  // ── Stats bar ─────────────────────────────────────────────────────────────
+  function buildStats(mode, rows) {
+    if (mode === 'summary') {
+      const total = rows.reduce((s, r) => s + Number(r.countries || 0), 0);
+      const pop   = rows.reduce((s, r) => s + Number(r.total_pop || 0), 0);
+      return [
+        { label: 'Regions',          value: rows.length },
+        { label: 'Total Countries',  value: fmtNum(total) },
+        { label: 'World Population', value: fmtNum(pop) },
+      ];
+    }
+    if (mode === 'region') {
+      const pop  = rows.reduce((s, r) => s + Number(r.population || 0), 0);
+      const area = rows.reduce((s, r) => s + Number(r.area || 0), 0);
+      return [
+        { label: 'Countries',        value: rows.length },
+        { label: 'Total Population', value: fmtNum(pop) },
+        { label: 'Total Area km²',   value: fmtNum(Math.round(area)) },
+      ];
+    }
+    if (mode === 'top') {
+      const pop = rows.reduce((s, r) => s + Number(r.population || 0), 0);
+      return [
+        { label: 'Countries shown',    value: rows.length },
+        { label: 'Combined Population',value: fmtNum(pop) },
+      ];
+    }
+    // largest
+    const area = rows.reduce((s, r) => s + Number(r.area || 0), 0);
+    return [
+      { label: 'Countries shown', value: rows.length },
+      { label: 'Combined Area km²', value: fmtNum(Math.round(area)) },
+    ];
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function fmtNum(n) {
+    if (n == null || n === '') return '—';
+    return Number(n).toLocaleString('en-US');
+  }
+
+  function showLoading() {
+    document.getElementById('results').innerHTML =
+      `<div class="loading"><div class="spinner"></div> Fetching data...</div>`;
+  }
+
+  function showError(msg) {
+    document.getElementById('results').innerHTML =
+      `<div class="error-box">❌ ${msg}</div>`;
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  checkStatus();
+  fetchData();
+</script>
+</body>
+</html>
